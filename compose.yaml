@@ -1,0 +1,1 @@
+services:  postgres:    image: postgres:17    container_name: motogpmanager-postgres    environment:      POSTGRES_DB: motogpmanager      POSTGRES_USER: motogp      POSTGRES_PASSWORD: motogp_local    ports:      - "5433:5432"    volumes:      - postgres_data:/var/lib/postgresql/datavolumes:  postgres_data:
