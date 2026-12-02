@@ -1,0 +1,1 @@
+package org.ppke.hu.motogpmanager.repository;import org.ppke.hu.motogpmanager.entity.GrandPrix;import org.springframework.data.jpa.repository.JpaRepository;public interface GrandPrixRepository extends JpaRepository<GrandPrix, Long> {}

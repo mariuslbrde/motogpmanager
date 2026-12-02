@@ -1,0 +1,1 @@
+package org.ppke.hu.motogpmanager.entity;public enum Role {    USER,    ADMIN}

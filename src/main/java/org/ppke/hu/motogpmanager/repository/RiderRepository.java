@@ -1,0 +1,1 @@
+package org.ppke.hu.motogpmanager.repository;import org.ppke.hu.motogpmanager.entity.Rider;import org.springframework.data.jpa.repository.JpaRepository;public interface RiderRepository extends JpaRepository<Rider, Long> {}

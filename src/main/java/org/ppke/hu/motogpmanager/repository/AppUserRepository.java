@@ -1,0 +1,1 @@
+package org.ppke.hu.motogpmanager.repository;import org.ppke.hu.motogpmanager.entity.AppUser;import org.springframework.data.jpa.repository.JpaRepository;public interface AppUserRepository extends JpaRepository<AppUser, Long> {}
