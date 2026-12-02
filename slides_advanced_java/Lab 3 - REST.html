@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 3 — REST</title>
+  <style>
+    :root { --ink:#10243e; --blue:#146c94; --cyan:#19a7ce; --paper:#f6f9fc; --code:#14233a; }
+    * { box-sizing:border-box; } body { margin:0; background:#0d1b2a; color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+    .slide { display:none; width:100vw; height:100vh; padding:6.5vh 8vw 8vh; background:var(--paper); position:relative; overflow:auto; }
+    .slide.active { display:flex; flex-direction:column; animation:appear .18s ease-out; }
+    @keyframes appear { from {opacity:.15; transform:translateX(14px)} to {opacity:1; transform:none} }
+    h1 { font-size:clamp(3rem,7vw,7rem); margin:auto 0 .1em; letter-spacing:-.06em; } h2 { font-size:clamp(2rem,4.1vw,4.5rem); margin:0 0 .55em; letter-spacing:-.045em; line-height:1.05; } h3 { font-size:1.2rem; margin:0 0 .55rem; color:var(--blue); text-transform:uppercase; letter-spacing:.08em; }
+    p,li { font-size:clamp(1.05rem,1.65vw,1.72rem); line-height:1.42; } ul { margin:.1em 0; padding-left:1.3em; } li { margin:.32em 0; } a { color:#076c9c; } code { font-family:"SFMono-Regular",Consolas,monospace; font-size:.86em; color:#b31b4b; }
+    pre { margin:.25rem 0; padding:1.1rem 1.3rem; background:var(--code); color:#eaf5ff; border-radius:12px; font:clamp(.73rem,1.28vw,1.27rem)/1.36 "SFMono-Regular",Consolas,monospace; overflow:auto; white-space:pre; }
+    .split { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr); gap:3vw; align-items:center; min-height:0; flex:1; } .split > * { min-width:0; }
+    img { max-width:100%; max-height:66vh; object-fit:contain; display:block; margin:auto; border-radius:8px; box-shadow:0 8px 28px #10243e22; } .wide-img { max-height:58vh; }
+    .lead { font-size:clamp(1.4rem,2.5vw,2.8rem); max-width:48ch; } .url { word-break:break-word; }
+    .kicker { color:var(--cyan); font-weight:700; letter-spacing:.12em; text-transform:uppercase; } .slide-number { position:absolute; right:3vw; bottom:2.4vh; color:#587087; font-variant-numeric:tabular-nums; } .controls { position:fixed; right:1.4rem; top:1.2rem; z-index:3; display:flex; gap:.4rem; } button { border:0; border-radius:999px; padding:.55rem .8rem; color:#fff; background:#146c94; font-size:1.1rem; cursor:pointer; } button:hover { background:#0b516f; }
+    .agenda { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.2rem 2rem; } .agenda li { list-style:none; border-top:1px solid #cbd9e4; padding:.35em 0; }
+    .compact li { margin:.2em 0; } .small p,.small li { font-size:clamp(.95rem,1.35vw,1.35rem); } .center { text-align:center; justify-content:center; } .center img { max-height:60vh; }
+    @media (max-width:760px) { .slide { padding:5rem 1.5rem 4rem; } .split { grid-template-columns:1fr; } img { max-height:36vh; } }
+  </style>
+</head>
+<body>
+  <nav class="controls" aria-label="Slide controls"><button id="previous" aria-label="Previous slide">←</button><button id="next" aria-label="Next slide">→</button></nav>
+
+  <section class="slide active center">
+    <p class="kicker">Advanced Java 2026 · Lab 3</p><h1>REST</h1>
+    <p class="lead">Nations League Bets API</p>
+    <p>Use ← →, Space, or the on-screen arrows to move one slide at a time.</p>
+  </section>
+
+  <section class="slide"><h2>Today’s API</h2><div class="split"><div><p class="lead">We will be implementing the following API:</p><p class="url"><a href="https://app.swaggerhub.com/apis/BALZSUZSI_1/nations-league-bets/1.0.0">https://app.swaggerhub.com/apis/BALZSUZSI_1/nations-league-bets/1.0.0</a></p><ul><li>We have already implemented the GET teams endpoint.</li><li>We will still be mocking database access; we will implement that in the next class.</li><li>We will only implement part of the API together in class; the rest will be individual work.</li></ul></div><img src="rest-lab-assets/image3.png" alt="Nations League Bets domain model"></div></section>
+
+  <section class="slide"><h2>Getting started</h2><div class="split"><div><p>Clone the skeleton project for the lesson and open it with IntelliJ:</p><p class="url"><a href="https://github.com/AdvancedJava2026/lab3.git">https://github.com/AdvancedJava2026/lab3.git</a></p></div><img src="rest-lab-assets/image6.png" alt="Project opened in IntelliJ"></div></section>
+
+  <section class="slide"><h2>Implementing the domain objects</h2><p>We will need the following domain objects based on the API description; use Lombok where necessary.</p><p>Some domain objects are already implemented in the skeleton code. Add:</p><ul><li><code>ResultType</code> (<code>enum</code>)</li><li><code>Result</code></li><li><code>Bet</code></li></ul></section>
+
+  <section class="slide"><h2>Domain objects</h2><div class="split"><pre>package org.ppke.itk.nationsleaguebets.domain;
+
+public enum ResultType {
+    HOME_WIN, DRAW, AWAY_WIN
+}</pre><pre>package org.ppke.itk.nationsleaguebets.domain;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class Result {
+    private Integer id;
+    private Integer homeTeamScore;
+    private Integer awayTeamScore;
+    private ResultType resultType;
+}</pre></div></section>
+
+  <section class="slide"><h2>Domain object: Bet</h2><pre>package org.ppke.itk.nationsleaguebets.domain;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class Bet {
+    private Integer id;
+    private Result resultOfBet;
+    private User userOfBet;
+    private Match matchOfBet;
+}</pre></section>
+
+  <section class="slide"><h2>Exposing the endpoints</h2><h3>GET /teams/{id}</h3><div class="split"><div><ul><li>Implement the endpoint in <code>TeamController</code>.</li><li>Use <code>@GetMapping(value = "/{id}", produces = APPLICATION_JSON_VALUE)</code> to configure path and media type.</li><li>Use <code>@PathVariable</code> to access <code>{id}</code>.</li><li>Implement <code>MockTeamRepository</code> to return a team for the given id.</li><li>Run and test from Postman.</li></ul></div><img src="rest-lab-assets/image18.png" alt="GET team by id in Postman"></div></section>
+
+  <section class="slide"><h2>GET /teams/{id}</h2><div class="split"><pre>public class TeamController {
+  @GetMapping(value = "/teams/{id}")
+  public Team getTeamById(@PathVariable("id") Integer id) {
+    return teamRepository.findById(id);
+  }
+}</pre><pre>public class MockTeamRepository {
+  // ...
+  public Team findById(Integer id) {
+    return TEAMS.stream()
+      .filter(team -&gt; team.getId().equals(id))
+      .findFirst()
+      .get();
+  }
+  // ...
+}</pre></div></section>
+
+  <section class="slide"><h2>GET /teams with optional URL parameters</h2><div class="split"><div><ul><li>Support optional <code>limit</code> and <code>sort</code> parameters.</li><li>Default limit: <code>100</code>; default sorting order: <code>desc</code>.</li><li>Use <code>@RequestParam(required = false)</code>.</li><li>Configure defaults with <code>@RequestParam(required = false, defaultValue = "100")</code>.</li><li>Pass the parameters to <code>TeamRepository</code>.</li><li>Test the endpoint with Postman.</li></ul></div><img src="rest-lab-assets/image17.png" alt="GET teams with URL parameters"></div></section>
+
+  <section class="slide"><h2>GET /teams implementation</h2><pre>public class TeamController {
+  @GetMapping("/teams")
+  public List&lt;Team&gt; getTeams(
+      @RequestParam(required = false, defaultValue = "100") Integer limit,
+      @RequestParam(required = false, defaultValue = "desc") String sort) {
+    // ...
+    List&lt;Team&gt; teams = teamRepository.findAll(limit, sort);
+    // ...
+  }
+}</pre></section>
+
+  <section class="slide"><h2>POST /bets/{matchId}/{username}</h2><div class="split"><div><ul><li>Create <code>BetController</code> for betting endpoints.</li><li>Add <code>@RestController</code> at class level; otherwise endpoints will not be exposed.</li><li>Add <code>@RequestMapping("/bets")</code> at class level.</li><li>Use <code>@PathVariable</code> for <code>matchId</code> and <code>username</code>.</li><li>Use <code>@RequestBody</code> for the bet request body.</li><li>Test with Postman.</li></ul></div><img src="rest-lab-assets/image20.png" alt="POST bet in Postman"></div></section>
+
+  <section class="slide"><h2>POST a bet</h2><pre>@RequestMapping("/bets")
+@RestController
+@RequiredArgsConstructor
+public class BetController {
+  private final BetRepository betRepository;
+
+  @PostMapping(value = "/{matchId}/{username}")
+  public Bet saveBet(@RequestBody Result result,
+      @PathVariable Integer matchId, @PathVariable String username) {
+    // ...
+    Bet bet = betRepository.saveBet(matchId, result, username);
+    return bet;
+    // ...
+  }
+}</pre></section>
+
+  <section class="slide"><h2>DELETE /bets/{matchId}/{username}</h2><div class="split"><div><ul><li>Implement an endpoint for deleting a bet for a given match id.</li><li>Use <code>@PathVariable</code> to retrieve <code>matchId</code> and <code>username</code>.</li><li>Test with Postman.</li></ul><pre>@RequestMapping("/bets")
+public class BetController {
+  @DeleteMapping(value = "/{matchId}/{username}")
+  public void deleteBet(@PathVariable Integer matchId,
+      @PathVariable String username) {
+    // ...
+  }
+}</pre></div><img src="rest-lab-assets/image15.png" alt="DELETE bet in Postman"></div></section>
+
+  <section class="slide"><h2>Content negotiation</h2><div class="split"><div><ul><li>Call GET teams with header <code>Accept: image/jpeg</code>.</li><li>You will receive <strong>406 Not Acceptable</strong>, because no endpoint returns a JPG representation of the team resource.</li><li>Add the following endpoint to <code>TeamsController</code> and try again.</li></ul><pre>@GetMapping(value = "/teams", produces = IMAGE_JPEG_VALUE)
+public @ResponseBody byte[] getTeamsAsJpg() throws IOException {
+  InputStream in = getClass()
+    .getResourceAsStream("/static/nationsleague.jpg");
+  return in.readAllBytes();
+}</pre></div><img src="rest-lab-assets/image9.png" alt="406 Not Acceptable response"></div></section>
+
+  <section class="slide"><h2>Changing JSON serialization</h2><div class="split"><div><p>Create the <code>GET /matches/{groupId}</code> endpoint first. Create <code>MatchController</code>.</p><pre>@Slf4j
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/matches")
+public class MatchController {
+  private final TournamentGroupRepository groupRepository;
+  @GetMapping(value = "/{groupId}")
+  public List&lt;Match&gt; getMatchesByGroupId(
+      @PathVariable("groupId") Integer groupId) {
+    return groupRepository.findById(groupId).getMatches();
+  }
+}</pre></div><img src="rest-lab-assets/image19.png" alt="Matches endpoint response"></div></section>
+
+  <section class="slide"><h2>Changing JSON serialization</h2><div class="split"><div><p>Modify how <code>startDate</code> is serialized to conform to the API requirements. The default format is <code>2026-11-20 15:00:00</code>.</p><p>Override the default Jackson serializer configuration with <code>NationsLeagueBetsConfiguration</code>.</p><pre>@Configuration
+public class NationsLeagueBetsConfiguration {
+  @Bean
+  public Jackson2ObjectMapperBuilder jackson2ObjectMapperBuilder() {
+    return new Jackson2ObjectMapperBuilder()
+      .dateFormat(new SimpleDateFormat("yyyy/MM/dd HH:mm:ss"));
+  }
+}</pre></div><img src="rest-lab-assets/image4.png" alt="Serialized JSON response"></div></section>
+
+  <section class="slide small"><h2>Exception handling</h2><div class="split"><div><p>Convert application exceptions to standardized HTTP codes:</p><ul><li><code>NoSuchElementException</code> → <strong>404 Not Found</strong><br>Non-existent <code>groupId</code> in <code>GET /matches/{groupId}</code>; non-existent <code>matchId</code> in POST <code>/bets/{matchId}</code>; no result for <code>GET /bets/{matchId}/{username}</code>.</li><li><code>IllegalArgumentException</code> → <strong>400 Bad Request</strong><br>For example, unrecognized <code>sort</code> values such as <code>ascc</code> or <code>descc</code>.</li></ul></div><img src="rest-lab-assets/image11.png" alt="Exception response in Postman"></div></section>
+
+  <section class="slide"><h2>Global exception handler</h2><div class="split"><div><p>Create:</p><ul><li>an <code>exceptions</code> package</li><li><code>GlobalExceptionHandler</code> in that package</li></ul><pre>@RestControllerAdvice
+public class GlobalExceptionHandler {
+  @ExceptionHandler(NoSuchElementException.class)
+  public ResponseEntity&lt;String&gt; handleNoSuchElementException(
+      RuntimeException ex) {
+    return new ResponseEntity&lt;&gt;(
+      ex.getMessage(), HttpStatus.NOT_FOUND);
+  }
+}</pre><p>Test it by calling the teams/id endpoint with a non-existent id.</p></div><img src="rest-lab-assets/image10.png" alt="Exception response"></div></section>
+
+  <section class="slide"><h2>Documenting your endpoints</h2><p>You can use annotations in the code to document your endpoints. Add the following dependencies to <code>pom.xml</code>:</p><pre>&lt;dependency&gt;
+  &lt;groupId&gt;org.springdoc&lt;/groupId&gt;
+  &lt;artifactId&gt;springdoc-openapi-starter-webmvc-ui&lt;/artifactId&gt;
+  &lt;version&gt;3.1.1&lt;/version&gt;
+&lt;/dependency&gt;
+
+&lt;plugin&gt;
+  &lt;groupId&gt;org.springdoc&lt;/groupId&gt;
+  &lt;artifactId&gt;springdoc-openapi-maven-plugin&lt;/artifactId&gt;
+  &lt;version&gt;1.5&lt;/version&gt;
+  &lt;executions&gt;&lt;execution&gt;&lt;phase&gt;integration-test&lt;/phase&gt;
+    &lt;goals&gt;&lt;goal&gt;generate&lt;/goal&gt;&lt;/goals&gt;
+  &lt;/execution&gt;&lt;/executions&gt;
+&lt;/plugin&gt;</pre></section>
+
+  <section class="slide"><h2>Springdoc configuration</h2><div class="split"><div><p>Modify <code>application.yml</code>:</p><pre>springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enable: true</pre><p>Add an <code>OpenAPI</code> bean to <code>NationsLeagueBetsConfiguration</code> with the API title, version, description, terms of service, and Apache 2.0 license.</p></div><img src="rest-lab-assets/image13.png" alt="Swagger UI"></div></section>
+
+  <section class="slide small"><h2>Document your endpoints</h2><pre>@Tag(name = "Team")
+@Slf4j
+@RestController
+@RequiredArgsConstructor
+@RequestMapping(value = "/teams", produces = APPLICATION_JSON_VALUE)
+public class TeamController {
+  private final TeamRepository teamRepository;
+  @Operation(summary = "Retrieve list of teams")
+  @ApiResponses(value = {
+    @ApiResponse(responseCode = "200", description = "List of teams retrieved"),
+    @ApiResponse(responseCode = "400", description = "Invalid url params supplied")
+  })
+  @GetMapping
+  public List&lt;Team&gt; getTeams(@RequestParam(required = false) Integer limit,
+      @RequestParam(required = false) String sort) {
+    log.info("Calling GET /teams endpoint.");
+    List&lt;Team&gt; teams = teamRepository.getTeams();
+    return teams;
+  }
+}</pre><p>Run the application. Swagger documentation will be autogenerated at <a href="http://localhost:8080/swagger-ui/index.html#/">http://localhost:8080/swagger-ui/index.html#/</a>.</p></section>
+
+  <section class="slide"><h2>TODO</h2><p>Implement the following missing endpoints; you can use the already implemented mock repositories.</p><ul class="agenda"><li>GET groups<br><small>TournamentGroupController</small></li><li>GET group/{id}<br><small>TournamentGroupController</small></li><li>GET bets/{matchId}<br><small>BetController</small></li><li>GET bets/{matchId}/{username}<br><small>BetController</small></li><li>Handle IllegalArgumentException<br><small>Map to HTTP 400 Bad Request</small></li><li>Document the remaining endpoints</li></ul></section>
+
+  <section class="slide"><h2>Homework: Docker Desktop</h2><div class="split"><div><ul><li>Have Docker Desktop installed on your computer.</li><li>In the root <code>lab3</code> folder, run the <code>compose.yaml</code> file through the terminal:</li></ul><pre>docker compose up</pre><p><a href="https://github.com/AdvancedJava2026/lab3/compose.yaml">https://github.com/AdvancedJava2026/lab3/compose.yaml</a></p><p>This starts two services:</p><ul><li>Postgres DB</li><li>PgAdmin — a DB client for viewing and administering the database</li></ul></div><img src="rest-lab-assets/image7.png" alt="Docker Desktop services"></div></section>
+
+  <section class="slide"><h2>Homework: PgAdmin</h2><div class="split"><div><p>Open PgAdmin:</p><p class="url"><a href="http://localhost:15432/login?next=/">http://localhost:15432/login?next=/</a></p><p>Login credentials are in the compose file:</p><ul><li>email: <code>admin@pgadmin.com</code></li><li>password: <code>password</code></li></ul><p>Create a connection setting to access the DB.</p><p>Connection settings for the above container configuration:</p><ul><li>password: <code>postgres</code></li></ul></div><img src="rest-lab-assets/image5.png" alt="PgAdmin connection settings"></div></section>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')]; let index = 0;
+    function show(next) { index = (next + slides.length) % slides.length; slides.forEach((slide, i) => { slide.classList.toggle('active', i === index); let n = slide.querySelector('.slide-number'); if (!n) { n = document.createElement('span'); n.className = 'slide-number'; slide.append(n); } n.textContent = `${i + 1} / ${slides.length}`; }); location.hash = index + 1; }
+    const hash = Number(location.hash.slice(1)); if (hash > 0 && hash <= slides.length) index = hash - 1; show(index);
+    document.getElementById('next').onclick = () => show(index + 1); document.getElementById('previous').onclick = () => show(index - 1);
+    addEventListener('keydown', e => { if (['ArrowRight',' ','PageDown'].includes(e.key)) { e.preventDefault(); show(index + 1); } if (['ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); show(index - 1); } if (e.key === 'Home') show(0); if (e.key === 'End') show(slides.length - 1); });
+  </script>
+</body>
+</html>

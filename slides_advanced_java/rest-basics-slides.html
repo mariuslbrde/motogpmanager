@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lab 3 — REST, Spring, and OpenAPI</title>
+  <style>
+    :root{--navy:#071827;--surface:#0d2539;--ink:#e9f4f8;--muted:#aec4d0;--cyan:#65d5e9;--yellow:#fde68a;--line:#2a4a60}*{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--ink);font:clamp(17px,1.65vw,25px)/1.42 Inter,system-ui,sans-serif;overflow:hidden}.slide{display:none;min-height:100vh;padding:8vh 10vw 7vh;overflow:auto}.slide.active{display:flex;flex-direction:column;animation:in .2s ease-out}@keyframes in{from{opacity:.1;transform:translateX(1.25rem)}to{opacity:1;transform:none}}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(3rem,7vw,6.8rem);line-height:.96;letter-spacing:-.06em;color:var(--cyan);margin-bottom:.35em}h2{font-size:clamp(2.1rem,4.25vw,4.4rem);line-height:1.03;letter-spacing:-.05em;color:var(--cyan);margin-bottom:.55em}h3{color:var(--yellow);font-size:1rem;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1.2em}p{max-width:70ch}ul{margin:.15em 0;padding-left:1.25em}li{margin:.38em 0}small,.muted{color:var(--muted)}code{background:#17354b;color:var(--yellow);border-radius:.25em;padding:.05em .25em;font:.86em "SFMono-Regular",Consolas,monospace}pre{margin:.2em 0;padding:1.15rem 1.3rem;border-radius:.65rem;background:#06111d;color:#effaff;font:clamp(.72rem,1.25vw,1.2rem)/1.4 "SFMono-Regular",Consolas,monospace;white-space:pre-wrap;overflow:auto}.cover{justify-content:center}.cover .subtitle{font-size:clamp(1.2rem,2.2vw,2.25rem);color:var(--muted)}.kicker{color:var(--yellow);text-transform:uppercase;letter-spacing:.15em;font-size:.85em}.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5vw;align-items:start}.columns>*{min-width:0}.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:2.8vw}.rule{border-top:1px solid var(--line);padding-top:1rem}.example{border-left:4px solid var(--cyan);background:var(--surface);padding:1.1rem 1.25rem;border-radius:0 .5rem .5rem 0}.table{width:100%;border-collapse:collapse;font-size:.9em}.table th,.table td{text-align:left;padding:.48em .65em;border-bottom:1px solid var(--line);vertical-align:top}.table th{color:var(--yellow)}.swagger-image{width:100%;max-height:48vh;object-fit:contain;object-position:top;border:1px solid var(--line);border-radius:.45rem}.controls{position:fixed;top:1rem;right:1.35rem;display:flex;gap:.45rem;z-index:2}button{color:var(--ink);background:#16405b;border:1px solid #316179;border-radius:99px;padding:.45rem .75rem;font-size:1.15rem;cursor:pointer}button:hover{background:#205977}footer{position:fixed;bottom:1.25rem;right:2rem;color:var(--muted);font-size:.8em}a{color:var(--cyan)}@media(max-width:720px){.slide{padding:6rem 1.5rem 4rem}.columns,.three{grid-template-columns:1fr;gap:1.1rem}}
+  </style>
+</head>
+<body>
+  <nav class="controls" aria-label="Slide controls"><button id="previous" aria-label="Previous slide">←</button><button id="next" aria-label="Next slide">→</button></nav>
+  <section class="slide active cover"><p class="kicker">Advanced Java programming · Lab 3</p><h1>REST APIs<br>with Spring</h1><p class="subtitle">HTTP, Spring MVC, OpenAPI, and SOAP</p><p><small>Use arrow keys, Space, Page Up/Down, Home/End, or the buttons to navigate.</small></p></section>
+  <section class="slide"><h2>Lab outcomes</h2><div class="columns"><p>By the end of the lab, you will be able to build and test a REST service with Spring Boot.</p><ul><li>Map HTTP requests to controller methods</li><li>Use DTOs and request bodies</li><li>Handle errors with HTTP status codes</li><li>Document an API with OpenAPI</li><li>Work with the lab repository through Git</li></ul></div></section>
+  <section class="slide"><h2>REST</h2><div class="columns"><p>REST is an architectural style based on HTTP/1.1, described by Roy Fielding in 2000.</p><ul><li>It is a style, not a standard.</li><li>It uses HTTP resources, headers, methods, and status codes.</li><li>A client works with resource representations such as JSON, XML, or an image.</li></ul></div></section>
+  <section class="slide"><h2>HTTP messages</h2><div class="columns"><div><h3>Request</h3><pre>GET /teams/1 HTTP/1.1
+Host: localhost:8080
+Accept: application/json</pre><p>Method, URI, protocol version, headers, and optionally a body.</p></div><div><h3>Response</h3><pre>HTTP/1.1 200 OK
+Content-Type: application/json
+
+{ "id": 1, "name": "..." }</pre><p>Status line, headers, and optionally a body.</p></div></div></section>
+  <section class="slide"><h2>JSON and REST</h2><div class="columns"><div><p>JSON is a lightweight text format for representing structured data. REST APIs commonly use it as the resource representation exchanged between clients and servers.</p><ul><li>Readable and language independent</li><li>Supports objects, arrays, strings, numbers, booleans, and null</li><li>JSON is common in REST, but REST does not require it</li></ul></div><pre>POST /teams HTTP/1.1
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Hungary",
+  "rankingPoints": 1529.
+}</pre></div><p>The request body carries JSON; <code>Content-Type</code> identifies its format. The response can use JSON too.</p></section>
+  <section class="slide"><h2>HTTP methods</h2><table class="table"><thead><tr><th>Method</th><th>Example</th><th>Purpose</th></tr></thead><tbody><tr><td><code>GET</code></td><td><code>/users/21</code></td><td>Retrieve information. Side effects are unexpected.</td></tr><tr><td><code>POST</code></td><td><code>/users</code></td><td>Ask a resource to handle supplied data. Often creates or updates.</td></tr><tr><td><code>PUT</code></td><td><code>/users/21</code></td><td>Store a representation at a URI. Can create or update.</td></tr><tr><td><code>DELETE</code></td><td><code>/users/21</code></td><td>Request removal. The server may complete deletion later.</td></tr></tbody></table><p><code>GET</code> can use <code>If-Modified-Since</code> or <code>Range</code>. <code>PATCH</code> commonly expresses a partial update.</p></section>
+  <section class="slide"><h2>Status codes</h2><div class="columns three"><div class="rule"><h3>Categories</h3><p><code>1xx</code> informational<br><code>2xx</code> success<br><code>3xx</code> redirection<br><code>4xx</code> client error<br><code>5xx</code> server error</p></div><div class="rule"><h3>2xx</h3><p><code>200 OK</code> succeeded</p><p><code>201 Created</code> include <code>Location</code></p><p><code>202 Accepted</code> not complete</p></div><div class="rule"><h3>4xx</h3><p><code>400</code> malformed<br><code>401</code> authentication required<br><code>403</code> forbidden<br><code>404</code> missing<br><code>409</code> conflict</p></div></div></section>
+  <section class="slide"><h2>Content negotiation</h2><div class="columns"><div class="example"><code>GET /users/serhat</code><br><code>Accept: application/pdf</code><br><br><code>Content-Type: application/pdf</code></div><div><p>The client lists acceptable media types through <code>Accept</code>. The server states the returned type through <code>Content-Type</code>.</p><p>No acceptable representation produces <code>406 Not Acceptable</code>.</p></div></div></section>
+  <section class="slide"><h2>Resource representations</h2><div class="columns"><div><h3>Distinct URI</h3><p><code>/users/serhat.pdf</code></p><p><code>/users/serhat.xml</code></p><p>The URI identifies both resource and representation.</p></div><div><h3>Same URI plus Accept</h3><p><code>GET /users/serhat</code></p><p><code>Accept: application/pdf</code></p><p>The URI identifies the resource. The header selects the representation.</p></div></div></section>
+  <section class="slide"><h2>Testing an API</h2><div class="columns"><div><p>Use Postman or a command-line HTTP client to inspect requests and responses.</p><p>Verify the method, URI, request body, status code, headers, and response body.</p></div><pre>GET https://reqres.in/api/users?page=2
+GET https://reqres.in/api/users/2
+
+POST https://reqres.in/api/users
+{ "name": "morpheus", "job": "leader" }
+
+DELETE https://reqres.in/api/users/2</pre></div></section>
+  <section class="slide"><h2>REST in Spring</h2><div class="columns"><pre>@RestController
+@RequestMapping("/teams")
+class TeamController {
+  @GetMapping("/{id}")
+  Team getTeam(@PathVariable Integer id) {
+    // GET /teams/1 binds 1 to id
+  }
+}</pre><ul><li><code>@GetMapping</code>, <code>@PostMapping</code>, and related annotations map HTTP requests.</li><li><code>@PathVariable</code> extracts a URI template value.</li><li><code>@RequestBody</code> reads data sent in the request body.</li></ul></div></section>
+  <section class="slide"><h2>Controllers and JSON</h2><div class="columns"><div><p><code>@RestController</code> marks a controller whose methods return response bodies rather than views.</p><p>It combines <code>@Controller</code> and <code>@ResponseBody</code>.</p></div><div><p>Spring HTTP message converters serialize a returned domain object to JSON. You do not write that conversion by hand.</p><div class="example"><code>@GetMapping(produces = APPLICATION_JSON_VALUE)</code></div></div></div></section>
+  <section class="slide"><h2>OpenAPI and Swagger</h2><div class="columns"><div><h3>OpenAPI</h3><p>An interface description language for REST APIs, expressed in JSON or YAML.</p><p>It describes endpoints, parameters, request bodies, responses, and schemas.</p><h3>Swagger</h3><p>Tools for designing, documenting, testing, and generating code from an OpenAPI description.</p><p>Swagger Editor supports OpenAPI 2.0 and 3.0.</p></div><img class="swagger-image" src="rest-basics-assets/swagger-editor.png" alt="Swagger Editor displaying an OpenAPI document beside generated API documentation"></div></section>
+  <section class="slide"><h2>SOAP</h2><div class="columns"><div><p>SOAP is an XML-based messaging protocol for exchanging structured information in web services.</p><p>It commonly uses HTTP, though it can use SMTP, TCP, or UDP.</p></div><ul><li>An envelope defines the message structure.</li><li>Encoding rules express application data types.</li><li>A convention represents procedure calls and responses.</li><li>Extensions can cover security and addressing.</li></ul></div></section>
+  <section class="slide"><h2>SOAP and REST</h2><table class="table"><thead><tr><th></th><th>REST</th><th>SOAP</th></tr></thead><tbody><tr><th>Nature</th><td>Architectural style</td><td>Messaging protocol</td></tr><tr><th>Message format</th><td>Often JSON, but other formats work</td><td>XML envelope</td></tr><tr><th>HTTP</th><td>Uses methods and headers directly</td><td>Common transport, but not required</td></tr><tr><th>Contract</th><td>Usually described with OpenAPI</td><td>Message structure and operation conventions</td></tr></tbody></table></section>
+  <section class="slide"><h2>Lab focus</h2><div class="columns"><div><p>Build the Nations League Bets API with Spring Boot.</p><p>Use these HTTP concepts to choose each endpoint’s mapping, representation, and error response.</p></div><ul><li>Inspect the API contract in SwaggerHub.</li><li>Implement and test endpoints in the skeleton project.</li><li>Map exceptions to useful HTTP status codes.</li><li>Publish endpoint documentation through OpenAPI.</li></ul></div></section>
+  <footer><span id="count">1 / 16</span></footer>
+  <script>
+    const slides=[...document.querySelectorAll('.slide')];let current=0;
+    function show(n){current=(n+slides.length)%slides.length;slides.forEach((s,i)=>s.classList.toggle('active',i===current));document.querySelector('#count').textContent=`${current+1} / ${slides.length}`;location.hash=current+1}
+    const hash=Number(location.hash.slice(1));if(hash>=1&&hash<=slides.length)current=hash-1;show(current);
+    document.querySelector('#next').onclick=e=>{e.stopPropagation();show(current+1)};document.querySelector('#previous').onclick=e=>{e.stopPropagation();show(current-1)};
+    addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key)){e.preventDefault();show(current+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(current-1)}if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
+    addEventListener('click',e=>{if(!e.target.closest('a,button,pre,code'))show(current+1)});
+  </script>
+</body>
+</html>
