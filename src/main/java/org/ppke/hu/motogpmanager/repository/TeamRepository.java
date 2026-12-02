@@ -1,1 +1,1 @@
-package org.ppke.hu.motogpmanager.repository;import org.ppke.hu.motogpmanager.entity.Team;import org.springframework.data.jpa.repository.JpaRepository;public interface TeamRepository extends JpaRepository<Team, Long> {}
+package org.ppke.hu.motogpmanager.repository;import org.ppke.hu.motogpmanager.entity.Team;import org.springframework.data.jpa.repository.JpaRepository;public interface TeamRepository extends JpaRepository<Team, Long> {    boolean existsByName(String name);    boolean existsByNameAndIdNot(String name, Long id);}
