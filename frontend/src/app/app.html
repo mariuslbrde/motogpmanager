@@ -13,10 +13,17 @@
       </button>
     </div>
   }
+  @else {
+    <button class="button button-quiet" type="button"
+            (click)="showLoginForm = !showLoginForm">
+      {{ showLoginForm ? 'Close sign in' : 'Sign in' }}
+    </button>
+  }
+
 </header>
 
 <main class="page">
-  @if (!auth.isAuthenticated) {
+  @if (showLoginForm && !auth.isAuthenticated) {
     <section class="panel login-panel">
       <p class="eyebrow">MOTOGP MANAGER</p>
       <h1>Sign in</h1>
@@ -39,7 +46,7 @@
         <button class="button button-primary" type="submit">Sign in</button>
       </form>
     </section>
-  } @else {
+  }
     <section class="page-heading">
       <div>
         <p class="eyebrow">SEASON 2025</p>
@@ -153,6 +160,10 @@
           <div><p class="eyebrow">DIRECTORY</p><h2>Teams</h2></div>
           <span class="count">{{ teams.length }} teams</span>
         </div>
+        @if (auth.isAdmin || auth.isAuthenticated) {
+          <th>Actions</th>
+        }
+
 
         @if (auth.isAdmin) {
           <form class="entity-form team-form" (ngSubmit)="saveTeam()">
@@ -376,5 +387,4 @@
         </section>
       }
     }
-  }
 </main>

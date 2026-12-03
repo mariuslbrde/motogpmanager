@@ -78,10 +78,17 @@ export class App {
 
   editingAdminUserId: number | null = null;
 
+  showLoginForm = false;
+  favoriteRiderId: number | null = null;
+  favoriteTeamId: number | null = null;
+
+
   constructor(
     readonly auth: AuthService,
     private readonly api: MotogpApiService
-  ) {}
+  ) {
+    this.loadSection();
+  }
 
   login(): void {
     this.error = '';
@@ -92,6 +99,9 @@ export class App {
       next: profile => {
         this.username = profile.username;
         this.auth.setRole(profile.role);
+        this.favoriteRiderId = profile.favoriteRiderId;
+        this.favoriteTeamId = profile.favoriteTeamId;
+        this.showLoginForm = false;
         this.loadSection();
       },
       error: (error: unknown) => {
@@ -116,17 +126,26 @@ export class App {
     this.listRequest?.unsubscribe();
     this.resultsRequest?.unsubscribe();
     this.auth.logout();
-    this.teams = [];
-    this.riders = [];
-    this.grandPrix = [];
-    this.results = [];
+    //this.teams = [];
+    //this.riders = [];
+    //this.grandPrix = [];
+    //this.results = [];
     this.selectedGrandPrix = null;
     this.cancelEdit();
     this.error = '';
     this.notice = '';
+
+    this.favoriteRiderId = null;
+    this.favoriteTeamId = null;
+    this.section = 'grandprix';
+    this.showLoginForm = false;
+
+    this.loadSection()
   }
 
   showSection(section: Section): void {
+    this.resultsRequest?.unsubscribe();
+    this.loadingResults = false;
     this.section = section;
     this.selectedGrandPrix = null;
     this.results = [];
@@ -464,5 +483,41 @@ export class App {
       this.api.deleteAdminUser(user.id),
       `User "${user.username}" deleted.`
     );
+  }
+
+  pickFavoriteRider(rider: Rider): void {
+    const riderId = this.favoriteRiderId === rider.id ? null : rider.id;
+    this.saveFavorites(riderId, this.favoriteTeamId);
+  }
+
+  pickFavoriteTeam(team: Team): void {
+    const teamId = this.favoriteTeamId === team.id ? null : team.id;
+    this.saveFavorites(this.favoriteRiderId, teamId);
+  }
+
+  private saveFavorites(
+    favoriteRiderId: number | null,
+    favoriteTeamId: number | null
+  ): void {
+    if (!this.auth.isAuthenticated || this.saving) {
+      return;
+    }
+
+    this.error = '';
+    this.notice = '';
+    this.saving = true;
+
+    this.api.updateFavorites({ favoriteRiderId, favoriteTeamId }).pipe(
+      finalize((): void => {
+        this.saving = false;
+      })
+    ).subscribe({
+      next: profile => {
+        this.favoriteRiderId = profile.favoriteRiderId;
+        this.favoriteTeamId = profile.favoriteTeamId;
+        this.notice = 'Favorites updated.';
+      },
+      error: (error: unknown) => this.handleError(error)
+    });
   }
 }
