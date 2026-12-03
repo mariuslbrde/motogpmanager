@@ -1,0 +1,144 @@
+<header class="topbar">
+  <div>
+    <h1>MotoGP Manager</h1>
+    <p>Season data and race results</p>
+  </div>
+
+  @if (auth.isAuthenticated) {
+    <button class="secondary" type="button" (click)="logout()">Log out</button>
+  }
+</header>
+
+<main>
+  @if (!auth.isAuthenticated) {
+    <section class="login card">
+      <h2>Sign in</h2>
+      <p>Use an account already registered in the application.</p>
+
+      <form (ngSubmit)="login()">
+        <label>
+          Username
+          <input
+            name="username"
+            [(ngModel)]="username"
+            autocomplete="username"
+            required>
+        </label>
+
+        <label>
+          Password
+          <input
+            name="password"
+            [(ngModel)]="password"
+            type="password"
+            autocomplete="current-password"
+            required>
+        </label>
+
+        <button type="submit">Sign in</button>
+      </form>
+    </section>
+  } @else {
+    <nav class="tabs">
+      <button type="button" (click)="showSection('grandprix')">Grand Prix</button>
+      <button type="button" (click)="showSection('riders')">Riders</button>
+      <button type="button" (click)="showSection('teams')">Teams</button>
+    </nav>
+
+    @if (error) {
+      <p class="error" role="alert">{{ error }}</p>
+    }
+
+    @if (loading) {
+      <p class="muted">Loading…</p>
+    }
+
+    @if (section === 'teams') {
+      <section class="card">
+        <h2>Teams</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr><th>Team</th><th>Manufacturer</th></tr>
+            </thead>
+            <tbody>
+              @for (team of teams; track team.id) {
+                <tr><td>{{ team.name }}</td><td>{{ team.manufacturer }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (section === 'riders') {
+      <section class="card">
+        <h2>Riders</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr><th>No.</th><th>Rider</th><th>Nationality</th><th>Team</th></tr>
+            </thead>
+            <tbody>
+              @for (rider of riders; track rider.id) {
+                <tr>
+                  <td>{{ rider.number }}</td>
+                  <td>{{ rider.firstName }} {{ rider.lastName }}</td>
+                  <td>{{ rider.nationality }}</td>
+                  <td>{{ rider.team.name }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    @if (section === 'grandprix') {
+      <section class="card">
+        <h2>2025 Grand Prix</h2>
+        <div class="grand-prix-grid">
+          @for (gp of grandPrix; track gp.id) {
+            <button
+              class="gp-card"
+              type="button"
+              (click)="selectGrandPrix(gp)">
+              <strong>{{ gp.name }}</strong>
+              <span>{{ gp.country }} · {{ gp.raceDate }}</span>
+              <span>{{ gp.circuit }}</span>
+            </button>
+          }
+        </div>
+      </section>
+
+      @if (selectedGrandPrix) {
+        <section class="card">
+          <div class="section-heading">
+            <div>
+              <h2>{{ selectedGrandPrix.name }} — Podium</h2>
+              <p class="muted">{{ selectedGrandPrix.circuit }}</p>
+            </div>
+            <button type="button" (click)="downloadPdf()">Download PDF</button>
+          </div>
+
+          @if (results.length === 0 && !loading) {
+            <p>No results recorded for this Grand Prix.</p>
+          }
+
+          <ol class="podium">
+            @for (result of results; track result.id) {
+              <li>
+                <span class="position">{{ result.position }}</span>
+                <span>
+                  <strong>{{ result.rider.firstName }} {{ result.rider.lastName }}</strong>
+                  <small>{{ result.rider.team.name }}</small>
+                </span>
+                <span>{{ result.points }} pts</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    }
+  }
+</main>
