@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { ChangeDetectorRef,Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, Subscription, finalize } from 'rxjs';
 import { AuthService } from './core/auth.service';
@@ -85,7 +85,8 @@ export class App {
 
   constructor(
     readonly auth: AuthService,
-    private readonly api: MotogpApiService
+    private readonly api: MotogpApiService,
+    private readonly cdr: ChangeDetectorRef
   ) {
     this.loadSection();
   }
@@ -115,6 +116,7 @@ export class App {
     this.listRequest = this.api.getAdminUsers().pipe(
       finalize((): void => {
         this.loadingList = false;
+        this.cdr.markForCheck();
       })
     ).subscribe({
       next: users => this.adminUsers = users,
@@ -190,6 +192,7 @@ export class App {
     this.listRequest = request.pipe(
       finalize((): void => {
         this.loadingList = false;
+        this.cdr.markForCheck();
       })
     ).subscribe({
       next: page => onLoaded(page.content),
@@ -212,7 +215,10 @@ export class App {
     this.loadingResults = true;
 
     this.resultsRequest = this.api.getResults(grandPrix.id).pipe(
-      finalize(() => this.loadingResults = false)
+      finalize(() => {
+        this.loadingResults = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: page => this.results = page.content,
       error: (error: unknown) => this.handleError(error)
@@ -353,7 +359,10 @@ export class App {
     this.saving = true;
 
     operation.pipe(
-      finalize(() => this.saving = false)
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: () => {
         this.notice = message;
@@ -399,7 +408,10 @@ export class App {
     this.saving = true;
 
     operation.pipe(
-      finalize(() => this.saving = false)
+      finalize(() => {
+        this.saving = false;
+        this.cdr.markForCheck();
+      })
     ).subscribe({
       next: () => {
         this.notice = message;
@@ -415,22 +427,28 @@ export class App {
       if (error.status === 401) {
         this.error = 'Authentication failed. Please sign in again.';
         this.auth.logout();
+        this.cdr.markForCheck();
       } else if (error.status === 403) {
         this.error = 'This action is only available to an administrator.';
+        this.cdr.markForCheck();
       } else if (error.status === 404) {
         this.error = 'The requested record no longer exists.';
+        this.cdr.markForCheck();
       } else if (error.status === 409) {
         this.error = error.error?.detail
           ?? error.error?.message
           ?? 'This record conflicts with existing data or history.';
+        this.cdr.markForCheck();
       } else if (error.status === 0) {
         this.error = 'Cannot reach the API. Check that Spring Boot is running.';
+        this.cdr.markForCheck();
       } else {
         this.error = `Request failed (${error.status}). Check the backend logs.`;
+        this.cdr.markForCheck();
       }
       return;
     }
-
+    this.cdr.markForCheck();
     this.error = 'An unexpected error occurred.';
   }
 
@@ -510,6 +528,7 @@ export class App {
     this.api.updateFavorites({ favoriteRiderId, favoriteTeamId }).pipe(
       finalize((): void => {
         this.saving = false;
+        this.cdr.markForCheck();
       })
     ).subscribe({
       next: profile => {
