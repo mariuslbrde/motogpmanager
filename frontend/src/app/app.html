@@ -49,6 +49,10 @@
     </section>
 
     <nav class="tabs" aria-label="Sections">
+      @if (auth.isAdmin) {
+        <button [class.active]="section === 'users'"
+                type="button" (click)="showSection('users')">Users</button>
+      }
       <button [class.active]="section === 'grandprix'"
               type="button" (click)="showSection('grandprix')">Grand Prix</button>
       <button [class.active]="section === 'riders'"
@@ -65,6 +69,82 @@
     }
     @if (loadingList || loadingResults) {
       <p class="loading" role="status">Loading…</p>
+    }
+
+    @if (section === 'users' && auth.isAdmin) {
+      <section class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ADMINISTRATION</p><h2>User accounts</h2></div>
+          <span class="count">{{ adminUsers.length }} users</span>
+        </div>
+
+        <form class="entity-form team-form" (ngSubmit)="saveAdminUser()">
+          <label>Username
+            <input name="adminUsername"
+                   [(ngModel)]="adminUserForm.username"
+                   maxlength="100"
+                   required>
+          </label>
+
+          <label>
+            {{ editingAdminUserId === null ? 'Password' : 'New password (optional)' }}
+            <input name="adminPassword"
+                   [(ngModel)]="adminUserForm.password"
+                   type="password"
+                   minlength="8"
+                   maxlength="72"
+                   [required]="editingAdminUserId === null">
+          </label>
+
+          <label>Role
+            <select name="adminRole" [(ngModel)]="adminUserForm.role" required>
+              <option value="USER">User</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </label>
+
+          <div class="form-actions">
+            <button class="button button-primary" type="submit" [disabled]="saving">
+              {{ saving ? 'Saving…' : editingAdminUserId === null ? 'Add user' : 'Save user' }}
+            </button>
+            @if (editingAdminUserId !== null) {
+              <button class="button button-quiet" type="button" (click)="cancelEdit()">
+                Cancel
+              </button>
+            }
+          </div>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+            <tr><th>Username</th><th>Role</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              @for (user of adminUsers; track user.id) {
+                <tr>
+                  <td class="strong">{{ user.username }}</td>
+                  <td>{{ user.role }}</td>
+                  <td class="row-actions">
+                    @if (user.username !== username) {
+                      <button class="button button-small button-quiet"
+                              type="button" (click)="editAdminUser(user)">Edit</button>
+                      <button class="button button-small button-danger"
+                              type="button"
+                              [disabled]="saving"
+                              (click)="deleteAdminUser(user)">Delete</button>
+                    } @else {
+                      <span class="muted">Current account</span>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="3" class="empty">No users found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     }
 
     @if (section === 'teams') {

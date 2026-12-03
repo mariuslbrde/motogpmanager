@@ -11,10 +11,12 @@ import {
   RaceResult,
   Rider,
   RiderRequest,
-  Team
+  Team,
+  AdminUser,
+  UserRole
 } from './core/models';
 
-type Section = 'teams' | 'riders' | 'grandprix';
+type Section = 'teams' | 'riders' | 'grandprix' | 'users';
 
 @Component({
   selector: 'app-root',
@@ -62,6 +64,20 @@ export class App {
   private listRequest?: Subscription;
   private resultsRequest?: Subscription;
 
+  adminUsers: AdminUser[] = [];
+
+  adminUserForm: {
+    username: string;
+    password: string;
+    role: UserRole;
+  } = {
+    username: '',
+    password: '',
+    role: 'USER'
+  };
+
+  editingAdminUserId: number | null = null;
+
   constructor(
     readonly auth: AuthService,
     private readonly api: MotogpApiService
@@ -82,6 +98,17 @@ export class App {
         this.auth.logout();
         this.handleError(error);
       }
+    });
+  }
+
+  private loadAdminUsers(): void {
+    this.listRequest = this.api.getAdminUsers().pipe(
+      finalize((): void => {
+        this.loadingList = false;
+      })
+    ).subscribe({
+      next: users => this.adminUsers = users,
+      error: (error: unknown) => this.handleError(error)
     });
   }
 
@@ -113,6 +140,11 @@ export class App {
     this.listRequest?.unsubscribe();
     this.error = '';
     this.loadingList = true;
+
+    if (this.section === 'users') {
+      this.loadAdminUsers();
+      return;
+    }
 
     if (this.section === 'teams') {
       this.loadPage(this.api.getTeams(), page => {
@@ -231,6 +263,13 @@ export class App {
       country: '',
       circuit: '',
       raceDate: ''
+    };
+
+    this.editingAdminUserId = null;
+    this.adminUserForm = {
+      username: '',
+      password: '',
+      role: 'USER'
     };
   }
 
@@ -374,5 +413,56 @@ export class App {
     }
 
     this.error = 'An unexpected error occurred.';
+  }
+
+
+  editAdminUser(user: AdminUser): void {
+    this.editingAdminUserId = user.id;
+    this.adminUserForm = {
+      username: user.username,
+      password: '',
+      role: user.role
+    };
+    this.notice = '';
+    this.error = '';
+  }
+
+  saveAdminUser(): void {
+    const username = this.adminUserForm.username.trim();
+
+    if (!username) {
+      this.error = 'Enter a username.';
+      return;
+    }
+
+    if (this.editingAdminUserId === null && !this.adminUserForm.password) {
+      this.error = 'Enter a password for the new account.';
+      return;
+    }
+
+    const operation = this.editingAdminUserId === null
+      ? this.api.createAdminUser({
+        username,
+        password: this.adminUserForm.password,
+        role: this.adminUserForm.role
+      })
+      : this.api.updateAdminUser(this.editingAdminUserId, {
+        username,
+        role: this.adminUserForm.role,
+        password: this.adminUserForm.password || null
+      });
+
+    const message = this.editingAdminUserId === null
+      ? 'User created.'
+      : 'User updated.';
+
+    this.runSave(operation, message);
+  }
+
+  deleteAdminUser(user: AdminUser): void {
+    this.deleteEntity(
+      this.api.deleteAdminUser(user.id),
+      `User "${user.username}" deleted.`
+    );
   }
 }
