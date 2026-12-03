@@ -1,10 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Observable, Subscription, finalize } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { MotogpApiService } from './core/motogp-api.service';
-import { GrandPrix, RaceResult, Rider, Team } from './core/models';
-import { finalize } from 'rxjs';
+import {
+  GrandPrix,
+  GrandPrixRequest,
+  RaceResult,
+  Rider,
+  RiderRequest,
+  Team
+} from './core/models';
 
 type Section = 'teams' | 'riders' | 'grandprix';
 
@@ -22,17 +29,37 @@ export class App {
 
   error = '';
   notice = '';
-  loading = false;
-  savingTeam = false;
-
-  teamForm = { name: '', manufacturer: '' };
-  editingTeamId: number | null = null;
+  loadingList = false;
+  loadingResults = false;
+  saving = false;
 
   teams: Team[] = [];
   riders: Rider[] = [];
   grandPrix: GrandPrix[] = [];
   selectedGrandPrix: GrandPrix | null = null;
   results: RaceResult[] = [];
+
+  teamForm = { name: '', manufacturer: '' };
+  riderForm = {
+    firstName: '',
+    lastName: '',
+    nationality: '',
+    number: null as number | null,
+    teamId: null as number | null
+  };
+  grandPrixForm = {
+    name: '',
+    country: '',
+    circuit: '',
+    raceDate: ''
+  };
+
+  editingTeamId: number | null = null;
+  editingRiderId: number | null = null;
+  editingGrandPrixId: number | null = null;
+
+  private listRequest?: Subscription;
+  private resultsRequest?: Subscription;
 
   constructor(
     readonly auth: AuthService,
@@ -41,7 +68,6 @@ export class App {
 
   login(): void {
     this.error = '';
-    this.notice = '';
     this.auth.setCredentials(this.username, this.password);
     this.password = '';
 
@@ -59,13 +85,15 @@ export class App {
   }
 
   logout(): void {
+    this.listRequest?.unsubscribe();
+    this.resultsRequest?.unsubscribe();
     this.auth.logout();
     this.teams = [];
     this.riders = [];
     this.grandPrix = [];
     this.results = [];
     this.selectedGrandPrix = null;
-    this.cancelTeamEdit();
+    this.cancelEdit();
     this.error = '';
     this.notice = '';
   }
@@ -76,65 +104,70 @@ export class App {
     this.results = [];
     this.error = '';
     this.notice = '';
+    this.cancelEdit();
     this.loadSection();
   }
 
   loadSection(): void {
+    this.listRequest?.unsubscribe();
     this.error = '';
-    this.loading = true;
+    this.loadingList = true;
 
     if (this.section === 'teams') {
-      this.api.getTeams().subscribe({
-        next: page => {
-          this.teams = page.content;
-          this.loading = false;
-        },
-        error: (error: unknown) => this.handleError(error)
+      this.loadPage(this.api.getTeams(), page => {
+        this.teams = page;
       });
-      return;
-    }
-
-    if (this.section === 'riders') {
-      this.api.getRiders().subscribe({
-        next: page => {
-          this.riders = page.content;
-          this.loading = false;
-        },
-        error: (error: unknown) => this.handleError(error)
+    } else if (this.section === 'riders') {
+      this.loadPage(this.api.getRiders(), page => {
+        this.riders = page;
+        if (this.auth.isAdmin && this.teams.length === 0) {
+          this.loadTeamsForRiderForm();
+        }
       });
-      return;
+    } else {
+      this.loadPage(this.api.getGrandPrix(), page => {
+        this.grandPrix = page;
+      });
     }
+  }
 
-    this.api.getGrandPrix().subscribe({
-      next: page => {
-        this.grandPrix = page.content;
-        this.loading = false;
-      },
+  private loadPage<T>(
+    request: Observable<Page<T>>,
+    onLoaded: (items: T[]) => void
+  ): void {
+    this.listRequest = request.pipe(
+      finalize((): void => {
+        this.loadingList = false;
+      })
+    ).subscribe({
+      next: page => onLoaded(page.content),
+      error: (error: unknown) => this.handleError(error)
+    });
+  }
+
+  private loadTeamsForRiderForm(): void {
+    this.api.getTeams().subscribe({
+      next: page => this.teams = page.content,
       error: (error: unknown) => this.handleError(error)
     });
   }
 
   selectGrandPrix(grandPrix: GrandPrix): void {
+    this.resultsRequest?.unsubscribe();
     this.selectedGrandPrix = grandPrix;
     this.results = [];
     this.error = '';
-    this.loading = true;
+    this.loadingResults = true;
 
-    this.api.getResults(grandPrix.id).subscribe({
-      next: page => {
-        this.results = page.content;
-        this.loading = false;
-      },
+    this.resultsRequest = this.api.getResults(grandPrix.id).pipe(
+      finalize(() => this.loadingResults = false)
+    ).subscribe({
+      next: page => this.results = page.content,
       error: (error: unknown) => this.handleError(error)
     });
   }
 
-  downloadPdf(): void {
-    const grandPrix = this.selectedGrandPrix;
-    if (!grandPrix) {
-      return;
-    }
-
+  downloadPdf(grandPrix: GrandPrix): void {
     this.api.getResultsPdf(grandPrix.id).subscribe({
       next: pdf => {
         const url = URL.createObjectURL(pdf);
@@ -149,73 +182,169 @@ export class App {
   }
 
   editTeam(team: Team): void {
-    if (!this.auth.isAdmin) {
-      return;
-    }
-
     this.editingTeamId = team.id;
-    this.teamForm = {
-      name: team.name,
-      manufacturer: team.manufacturer
+    this.teamForm = { name: team.name, manufacturer: team.manufacturer };
+    this.notice = '';
+    this.error = '';
+  }
+
+  editRider(rider: Rider): void {
+    this.editingRiderId = rider.id;
+    this.riderForm = {
+      firstName: rider.firstName,
+      lastName: rider.lastName,
+      nationality: rider.nationality,
+      number: rider.number,
+      teamId: rider.team.id
     };
     this.notice = '';
     this.error = '';
   }
 
-  cancelTeamEdit(): void {
+  editGrandPrix(grandPrix: GrandPrix): void {
+    this.editingGrandPrixId = grandPrix.id;
+    this.grandPrixForm = {
+      name: grandPrix.name,
+      country: grandPrix.country,
+      circuit: grandPrix.circuit,
+      raceDate: grandPrix.raceDate
+    };
+    this.notice = '';
+    this.error = '';
+  }
+
+  cancelEdit(): void {
     this.editingTeamId = null;
+    this.editingRiderId = null;
+    this.editingGrandPrixId = null;
     this.teamForm = { name: '', manufacturer: '' };
+    this.riderForm = {
+      firstName: '',
+      lastName: '',
+      nationality: '',
+      number: null,
+      teamId: null
+    };
+    this.grandPrixForm = {
+      name: '',
+      country: '',
+      circuit: '',
+      raceDate: ''
+    };
   }
 
   saveTeam(): void {
-    if (!this.auth.isAdmin || this.savingTeam) {
-      return;
-    }
-
-    this.error = '';
-    this.notice = '';
-    this.savingTeam = true;
-
     const request = {
       name: this.teamForm.name.trim(),
       manufacturer: this.teamForm.manufacturer.trim()
     };
-
     const operation = this.editingTeamId === null
       ? this.api.createTeam(request)
       : this.api.updateTeam(this.editingTeamId, request);
+    const message = this.editingTeamId === null ? 'Team created.' : 'Team updated.';
 
-    operation.subscribe({
-      next: team => {
-        this.savingTeam = false;
-        this.notice = this.editingTeamId === null
-          ? `Team "${team.name}" created.`
-          : `Team "${team.name}" updated.`;
-        this.cancelTeamEdit();
-        this.loadSection();
-      },
-      error: (error: unknown) => {
-        this.savingTeam = false;
-        this.handleError(error);
-      }
-    });
+    this.runSave(operation, message);
   }
 
-  deleteTeam(team: Team): void {
-    if (!this.auth.isAdmin) {
+  saveRider(): void {
+    if (this.riderForm.number === null || this.riderForm.teamId === null) {
+      this.error = 'Enter a rider number and select a team.';
       return;
     }
 
-    if (!window.confirm(`Delete "${team.name}"? This cannot be undone.`)) {
+    const request: RiderRequest = {
+      firstName: this.riderForm.firstName.trim(),
+      lastName: this.riderForm.lastName.trim(),
+      nationality: this.riderForm.nationality.trim(),
+      number: Number(this.riderForm.number),
+      teamId: Number(this.riderForm.teamId)
+    };
+    const operation = this.editingRiderId === null
+      ? this.api.createRider(request)
+      : this.api.updateRider(this.editingRiderId, request);
+    const message = this.editingRiderId === null ? 'Rider created.' : 'Rider updated.';
+
+    this.runSave(operation, message);
+  }
+
+  saveGrandPrix(): void {
+    const request: GrandPrixRequest = {
+      name: this.grandPrixForm.name.trim(),
+      country: this.grandPrixForm.country.trim(),
+      circuit: this.grandPrixForm.circuit.trim(),
+      raceDate: this.grandPrixForm.raceDate
+    };
+    const operation = this.editingGrandPrixId === null
+      ? this.api.createGrandPrix(request)
+      : this.api.updateGrandPrix(this.editingGrandPrixId, request);
+    const message = this.editingGrandPrixId === null
+      ? 'Grand Prix created.'
+      : 'Grand Prix updated.';
+
+    this.runSave(operation, message);
+  }
+
+  private runSave(operation: Observable<unknown>, message: string): void {
+    if (!this.auth.isAdmin || this.saving) {
       return;
     }
 
     this.error = '';
     this.notice = '';
+    this.saving = true;
 
-    this.api.deleteTeam(team.id).subscribe({
+    operation.pipe(
+      finalize(() => this.saving = false)
+    ).subscribe({
       next: () => {
-        this.notice = `Team "${team.name}" deleted.`;
+        this.notice = message;
+        this.cancelEdit();
+        this.loadSection();
+      },
+      error: (error: unknown) => this.handleError(error)
+    });
+  }
+
+  deleteTeam(team: Team): void {
+    this.deleteEntity(
+      this.api.deleteTeam(team.id),
+      `Team "${team.name}" deleted.`
+    );
+  }
+
+  deleteRider(rider: Rider): void {
+    this.deleteEntity(
+      this.api.deleteRider(rider.id),
+      `Rider "${rider.firstName} ${rider.lastName}" deleted.`
+    );
+  }
+
+  deleteGrandPrix(grandPrix: GrandPrix): void {
+    this.deleteEntity(
+      this.api.deleteGrandPrix(grandPrix.id),
+      `${grandPrix.name} deleted.`
+    );
+  }
+
+  private deleteEntity(operation: Observable<void>, message: string): void {
+    if (!this.auth.isAdmin || this.saving) {
+      return;
+    }
+
+    if (!window.confirm(`${message.replace(' deleted.', '')}? This cannot be undone.`)) {
+      return;
+    }
+
+    this.error = '';
+    this.notice = '';
+    this.saving = true;
+
+    operation.pipe(
+      finalize(() => this.saving = false)
+    ).subscribe({
+      next: () => {
+        this.notice = message;
+        this.cancelEdit();
         this.loadSection();
       },
       error: (error: unknown) => this.handleError(error)
@@ -223,24 +352,22 @@ export class App {
   }
 
   private handleError(error: unknown): void {
-    this.loading = false;
-    this.savingTeam = false;
-
     if (error instanceof HttpErrorResponse) {
       if (error.status === 401) {
-        this.error = 'Your session was rejected. Please sign in again.';
+        this.error = 'Authentication failed. Please sign in again.';
         this.auth.logout();
       } else if (error.status === 403) {
         this.error = 'This action is only available to an administrator.';
+      } else if (error.status === 404) {
+        this.error = 'The requested record no longer exists.';
       } else if (error.status === 409) {
-        this.error = 'That team name is already in use.';
+        this.error = error.error?.detail
+          ?? error.error?.message
+          ?? 'This record conflicts with existing data or history.';
       } else if (error.status === 0) {
         this.error = 'Cannot reach the API. Check that Spring Boot is running.';
-      } else if (error.status === 500) {
-        this.error =
-          'The server could not complete the request. A team with assigned riders cannot be deleted.';
       } else {
-        this.error = `Request failed (${error.status}). Check the API response for details.`;
+        this.error = `Request failed (${error.status}). Check the backend logs.`;
       }
       return;
     }

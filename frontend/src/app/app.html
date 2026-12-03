@@ -1,12 +1,12 @@
 <header class="topbar">
-  <a class="brand" href="/" aria-label="MotoGP Manager home">
+  <a class="brand" href="/">
     <span class="brand-mark">M</span>
     <span>MotoGP Manager</span>
   </a>
 
   @if (auth.isAuthenticated) {
     <div class="account">
-      <span class="account-name">{{ username }}</span>
+      <span>{{ username }}</span>
       <span class="role-badge">{{ auth.role }}</span>
       <button class="button button-quiet" type="button" (click)="logout()">
         Sign out
@@ -17,35 +17,25 @@
 
 <main class="page">
   @if (!auth.isAuthenticated) {
-    <section class="login-panel">
+    <section class="panel login-panel">
       <p class="eyebrow">MOTOGP MANAGER</p>
       <h1>Sign in</h1>
-      <p class="intro">Use your registered account to view the season data.</p>
+      <p class="muted">Use your registered account.</p>
 
       @if (error) {
         <p class="message message-error" role="alert">{{ error }}</p>
       }
 
-      <form class="login-form" (ngSubmit)="login()">
+      <form class="stack-form" (ngSubmit)="login()">
         <label>
           Username
-          <input
-            name="username"
-            [(ngModel)]="username"
-            autocomplete="username"
-            required>
+          <input name="username" [(ngModel)]="username" autocomplete="username" required>
         </label>
-
         <label>
           Password
-          <input
-            name="password"
-            [(ngModel)]="password"
-            type="password"
-            autocomplete="current-password"
-            required>
+          <input name="password" [(ngModel)]="password" type="password"
+                 autocomplete="current-password" required>
         </label>
-
         <button class="button button-primary" type="submit">Sign in</button>
       </form>
     </section>
@@ -55,89 +45,52 @@
         <p class="eyebrow">SEASON 2025</p>
         <h1>Race data</h1>
       </div>
-      <p class="page-description">Teams, riders and Grand Prix results</p>
+      <p class="muted">Teams, riders and Grand Prix results</p>
     </section>
 
     <nav class="tabs" aria-label="Sections">
-      <button
-        type="button"
-        [class.active]="section === 'grandprix'"
-        (click)="showSection('grandprix')">
-        Grand Prix
-      </button>
-      <button
-        type="button"
-        [class.active]="section === 'riders'"
-        (click)="showSection('riders')">
-        Riders
-      </button>
-      <button
-        type="button"
-        [class.active]="section === 'teams'"
-        (click)="showSection('teams')">
-        Teams
-      </button>
+      <button [class.active]="section === 'grandprix'"
+              type="button" (click)="showSection('grandprix')">Grand Prix</button>
+      <button [class.active]="section === 'riders'"
+              type="button" (click)="showSection('riders')">Riders</button>
+      <button [class.active]="section === 'teams'"
+              type="button" (click)="showSection('teams')">Teams</button>
     </nav>
 
     @if (error) {
       <p class="message message-error" role="alert">{{ error }}</p>
     }
-
     @if (notice) {
       <p class="message message-success" role="status">{{ notice }}</p>
     }
-
-    @if (loading) {
+    @if (loadingList || loadingResults) {
       <p class="loading" role="status">Loading…</p>
     }
 
     @if (section === 'teams') {
       <section class="panel">
         <div class="panel-heading">
-          <div>
-            <p class="eyebrow">DIRECTORY</p>
-            <h2>Teams</h2>
-          </div>
+          <div><p class="eyebrow">DIRECTORY</p><h2>Teams</h2></div>
           <span class="count">{{ teams.length }} teams</span>
         </div>
 
         @if (auth.isAdmin) {
-          <form class="team-form" (ngSubmit)="saveTeam()">
+          <form class="entity-form team-form" (ngSubmit)="saveTeam()">
             <label>
               Team name
-              <input
-                name="teamName"
-                [(ngModel)]="teamForm.name"
-                maxlength="100"
-                required>
+              <input name="teamName" [(ngModel)]="teamForm.name" maxlength="100" required>
             </label>
-
             <label>
               Manufacturer
-              <input
-                name="manufacturer"
-                [(ngModel)]="teamForm.manufacturer"
-                maxlength="100"
-                required>
+              <input name="manufacturer" [(ngModel)]="teamForm.manufacturer"
+                     maxlength="100" required>
             </label>
-
             <div class="form-actions">
-              <button
-                class="button button-primary"
-                type="submit"
-                [disabled]="savingTeam">
-                @if (savingTeam) {
-                  Saving…
-                } @else {
-                  {{ editingTeamId === null ? 'Add team' : 'Save changes' }}
-                }
+              <button class="button button-primary" type="submit" [disabled]="saving">
+                {{ saving ? 'Saving…' : editingTeamId === null ? 'Add team' : 'Save team' }}
               </button>
-
               @if (editingTeamId !== null) {
-                <button
-                  class="button button-quiet"
-                  type="button"
-                  (click)="cancelTeamEdit()">
+                <button class="button button-quiet" type="button" (click)="cancelEdit()">
                   Cancel
                 </button>
               }
@@ -148,42 +101,25 @@
         <div class="table-wrap">
           <table>
             <thead>
-            <tr>
-              <th>Team</th>
-              <th>Manufacturer</th>
-              @if (auth.isAdmin) {
-                <th class="actions-heading">Actions</th>
-              }
-            </tr>
+            <tr><th>Team</th><th>Manufacturer</th>@if (auth.isAdmin) { <th>Actions</th> }</tr>
             </thead>
             <tbody>
               @for (team of teams; track team.id) {
                 <tr>
-                  <td class="team-name">{{ team.name }}</td>
+                  <td class="strong">{{ team.name }}</td>
                   <td>{{ team.manufacturer }}</td>
                   @if (auth.isAdmin) {
                     <td class="row-actions">
-                      <button
-                        class="button button-small button-quiet"
-                        type="button"
-                        (click)="editTeam(team)">
-                        Edit
-                      </button>
-                      <button
-                        class="button button-small button-danger"
-                        type="button"
-                        (click)="deleteTeam(team)">
-                        Delete
-                      </button>
+                      <button class="button button-small button-quiet"
+                              type="button" (click)="editTeam(team)">Edit</button>
+                      <button class="button button-small button-danger"
+                              type="button" [disabled]="saving"
+                              (click)="deleteTeam(team)">Delete</button>
                     </td>
                   }
                 </tr>
               } @empty {
-                <tr>
-                  <td [attr.colspan]="auth.isAdmin ? 3 : 2" class="empty">
-                    No teams found.
-                  </td>
-                </tr>
+                <tr><td [attr.colspan]="auth.isAdmin ? 3 : 2" class="empty">No teams found.</td></tr>
               }
             </tbody>
           </table>
@@ -194,35 +130,74 @@
     @if (section === 'riders') {
       <section class="panel">
         <div class="panel-heading">
-          <div>
-            <p class="eyebrow">DIRECTORY</p>
-            <h2>Riders</h2>
-          </div>
+          <div><p class="eyebrow">DIRECTORY</p><h2>Riders</h2></div>
           <span class="count">{{ riders.length }} riders</span>
         </div>
+
+        @if (auth.isAdmin) {
+          <form class="entity-form rider-form" (ngSubmit)="saveRider()">
+            <label>First name
+              <input name="firstName" [(ngModel)]="riderForm.firstName"
+                     maxlength="100" required>
+            </label>
+            <label>Last name
+              <input name="lastName" [(ngModel)]="riderForm.lastName"
+                     maxlength="100" required>
+            </label>
+            <label>Nationality
+              <input name="nationality" [(ngModel)]="riderForm.nationality"
+                     maxlength="100" required>
+            </label>
+            <label>Number
+              <input name="number" [(ngModel)]="riderForm.number"
+                     type="number" min="1" required>
+            </label>
+            <label>Team
+              <select name="teamId" [(ngModel)]="riderForm.teamId" required>
+                <option [ngValue]="null" disabled>Select a team</option>
+                @for (team of teams; track team.id) {
+                  <option [ngValue]="team.id">{{ team.name }}</option>
+                }
+              </select>
+            </label>
+            <div class="form-actions">
+              <button class="button button-primary" type="submit" [disabled]="saving">
+                {{ saving ? 'Saving…' : editingRiderId === null ? 'Add rider' : 'Save rider' }}
+              </button>
+              @if (editingRiderId !== null) {
+                <button class="button button-quiet" type="button" (click)="cancelEdit()">Cancel</button>
+              }
+            </div>
+          </form>
+        }
 
         <div class="table-wrap">
           <table>
             <thead>
             <tr>
-              <th>No.</th>
-              <th>Rider</th>
-              <th>Nationality</th>
-              <th>Team</th>
+              <th>No.</th><th>Rider</th><th>Nationality</th><th>Team</th>
+              @if (auth.isAdmin) { <th>Actions</th> }
             </tr>
             </thead>
             <tbody>
               @for (rider of riders; track rider.id) {
                 <tr>
                   <td>{{ rider.number }}</td>
-                  <td class="team-name">{{ rider.firstName }} {{ rider.lastName }}</td>
+                  <td class="strong">{{ rider.firstName }} {{ rider.lastName }}</td>
                   <td>{{ rider.nationality }}</td>
                   <td>{{ rider.team.name }}</td>
+                  @if (auth.isAdmin) {
+                    <td class="row-actions">
+                      <button class="button button-small button-quiet"
+                              type="button" (click)="editRider(rider)">Edit</button>
+                      <button class="button button-small button-danger"
+                              type="button" [disabled]="saving"
+                              (click)="deleteRider(rider)">Delete</button>
+                    </td>
+                  }
                 </tr>
               } @empty {
-                <tr>
-                  <td colspan="4" class="empty">No riders found.</td>
-                </tr>
+                <tr><td [attr.colspan]="auth.isAdmin ? 5 : 4" class="empty">No riders found.</td></tr>
               }
             </tbody>
           </table>
@@ -233,27 +208,61 @@
     @if (section === 'grandprix') {
       <section class="panel">
         <div class="panel-heading">
-          <div>
-            <p class="eyebrow">CALENDAR</p>
-            <h2>Grand Prix</h2>
-          </div>
+          <div><p class="eyebrow">CALENDAR</p><h2>Grand Prix</h2></div>
           <span class="count">{{ grandPrix.length }} races</span>
         </div>
 
+        @if (auth.isAdmin) {
+          <form class="entity-form grand-prix-form" (ngSubmit)="saveGrandPrix()">
+            <label>Name
+              <input name="gpName" [(ngModel)]="grandPrixForm.name" maxlength="150" required>
+            </label>
+            <label>Country
+              <input name="country" [(ngModel)]="grandPrixForm.country" maxlength="100" required>
+            </label>
+            <label>Circuit
+              <input name="circuit" [(ngModel)]="grandPrixForm.circuit" maxlength="150" required>
+            </label>
+            <label>Race date
+              <input name="raceDate" [(ngModel)]="grandPrixForm.raceDate"
+                     type="date" required>
+            </label>
+            <div class="form-actions">
+              <button class="button button-primary" type="submit" [disabled]="saving">
+                {{ saving ? 'Saving…' : editingGrandPrixId === null ? 'Add Grand Prix' : 'Save Grand Prix' }}
+              </button>
+              @if (editingGrandPrixId !== null) {
+                <button class="button button-quiet" type="button" (click)="cancelEdit()">Cancel</button>
+              }
+            </div>
+          </form>
+        }
+
         <div class="race-list">
           @for (gp of grandPrix; track gp.id) {
-            <button
-              class="race-row"
-              [class.selected]="selectedGrandPrix?.id === gp.id"
-              type="button"
-              (click)="selectGrandPrix(gp)">
-              <span class="race-date">{{ gp.raceDate }}</span>
-              <span class="race-info">
-                <strong>{{ gp.name }}</strong>
-                <small>{{ gp.circuit }} · {{ gp.country }}</small>
-              </span>
-              <span class="race-arrow">→</span>
-            </button>
+            <div class="race-row" [class.selected]="selectedGrandPrix?.id === gp.id">
+              <button class="race-select" type="button" (click)="selectGrandPrix(gp)">
+                <span class="race-date">{{ gp.raceDate }}</span>
+                <span class="race-info">
+                  <strong>{{ gp.name }}</strong>
+                  <small>{{ gp.circuit }} · {{ gp.country }}</small>
+                </span>
+              </button>
+
+              <div class="row-actions">
+                @if (selectedGrandPrix?.id === gp.id) {
+                  <button class="button button-small button-quiet"
+                          type="button" (click)="downloadPdf(gp)">Download PDF</button>
+                }
+                @if (auth.isAdmin) {
+                  <button class="button button-small button-quiet"
+                          type="button" (click)="editGrandPrix(gp)">Edit</button>
+                  <button class="button button-small button-danger"
+                          type="button" [disabled]="saving"
+                          (click)="deleteGrandPrix(gp)">Delete</button>
+                }
+              </div>
+            </div>
           } @empty {
             <p class="empty">No Grand Prix found.</p>
           }
@@ -262,19 +271,9 @@
 
       @if (selectedGrandPrix) {
         <section class="panel results-panel">
-          <div class="panel-heading">
-            <div>
-              <p class="eyebrow">{{ selectedGrandPrix.raceDate }}</p>
-              <h2>{{ selectedGrandPrix.name }}</h2>
-              <p class="subheading">{{ selectedGrandPrix.circuit }} · {{ selectedGrandPrix.country }}</p>
-            </div>
-            <button
-              class="button button-quiet"
-              type="button"
-              (click)="downloadPdf()">
-              Download PDF
-            </button>
-          </div>
+          <p class="eyebrow">{{ selectedGrandPrix.raceDate }}</p>
+          <h2>{{ selectedGrandPrix.name }} — Podium</h2>
+          <p class="muted">{{ selectedGrandPrix.circuit }} · {{ selectedGrandPrix.country }}</p>
 
           @if (results.length > 0) {
             <ol class="results-list">
@@ -291,7 +290,7 @@
                 </li>
               }
             </ol>
-          } @else if (!loading) {
+          } @else if (!loadingResults) {
             <p class="empty">No results recorded for this Grand Prix.</p>
           }
         </section>
