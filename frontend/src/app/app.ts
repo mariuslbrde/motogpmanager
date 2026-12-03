@@ -20,6 +20,8 @@ export class App {
   section: Section = 'grandprix';
   error = '';
   loading = false;
+  teamForm = { name: '', manufacturer: '' };
+  editingTeamId: number | null = null;
 
   teams: Team[] = [];
   riders: Rider[] = [];
@@ -36,7 +38,18 @@ export class App {
     this.error = '';
     this.auth.setCredentials(this.username, this.password);
     this.password = '';
-    this.loadSection();
+
+    this.api.getCurrentUser().subscribe({
+      next: profile => {
+        this.auth.setRole(profile.role);
+        this.username = profile.username;
+        this.loadSection();
+      },
+      error: (error: unknown) => {
+        this.auth.logout();
+        this.handleError(error);
+      }
+    });
   }
 
   logout(): void {
@@ -133,5 +146,45 @@ export class App {
     }
 
     this.error = 'Une erreur inattendue est survenue.';
+  }
+
+  editTeam(team: Team): void {
+    this.editingTeamId = team.id;
+    this.teamForm = {
+      name: team.name,
+      manufacturer: team.manufacturer
+    };
+  }
+
+  cancelTeamEdit(): void {
+    this.editingTeamId = null;
+    this.teamForm = { name: '', manufacturer: '' };
+  }
+
+  saveTeam(): void {
+    this.error = '';
+
+    const request = this.editingTeamId === null
+      ? this.api.createTeam(this.teamForm)
+      : this.api.updateTeam(this.editingTeamId, this.teamForm);
+
+    request.subscribe({
+      next: () => {
+        this.cancelTeamEdit();
+        this.loadSection();
+      },
+      error: (error: unknown) => this.handleError(error)
+    });
+  }
+
+  deleteTeam(team: Team): void {
+    if (!window.confirm(`Delete team "${team.name}"?`)) {
+      return;
+    }
+
+    this.api.deleteTeam(team.id).subscribe({
+      next: () => this.loadSection(),
+      error: (error: unknown) => this.handleError(error)
+    });
   }
 }
