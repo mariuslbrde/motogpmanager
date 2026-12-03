@@ -1,0 +1,1 @@
+package org.ppke.hu.motogpmanager.dto;import jakarta.validation.constraints.Positive;public record FavoritesRequest(        @Positive Long favoriteRiderId,        @Positive Long favoriteTeamId) {}

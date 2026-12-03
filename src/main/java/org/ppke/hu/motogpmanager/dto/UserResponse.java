@@ -1,1 +1,1 @@
-package org.ppke.hu.motogpmanager.dto;import org.ppke.hu.motogpmanager.entity.Role;public record UserResponse(Long id, String username, Role role) {}
+package org.ppke.hu.motogpmanager.dto;import org.ppke.hu.motogpmanager.entity.Role;public record UserResponse(        Long id,        String username,        Role role,        Long favoriteRiderId,        Long favoriteTeamId) {}

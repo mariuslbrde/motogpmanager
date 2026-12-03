@@ -1,0 +1,1 @@
+package org.ppke.hu.motogpmanager.dto;import org.ppke.hu.motogpmanager.entity.Role;public record AdminUserResponse(Long id, String username, Role role) {}
