@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from './core/auth.service';
 import { MotogpApiService } from './core/motogp-api.service';
 import { GrandPrix, RaceResult, Rider, Team } from './core/models';
+import { finalize } from 'rxjs';
 
 type Section = 'teams' | 'riders' | 'grandprix';
 
@@ -18,8 +19,12 @@ export class App {
   username = '';
   password = '';
   section: Section = 'grandprix';
+
   error = '';
+  notice = '';
   loading = false;
+  savingTeam = false;
+
   teamForm = { name: '', manufacturer: '' };
   editingTeamId: number | null = null;
 
@@ -36,13 +41,14 @@ export class App {
 
   login(): void {
     this.error = '';
+    this.notice = '';
     this.auth.setCredentials(this.username, this.password);
     this.password = '';
 
     this.api.getCurrentUser().subscribe({
       next: profile => {
-        this.auth.setRole(profile.role);
         this.username = profile.username;
+        this.auth.setRole(profile.role);
         this.loadSection();
       },
       error: (error: unknown) => {
@@ -59,13 +65,17 @@ export class App {
     this.grandPrix = [];
     this.results = [];
     this.selectedGrandPrix = null;
+    this.cancelTeamEdit();
     this.error = '';
+    this.notice = '';
   }
 
   showSection(section: Section): void {
     this.section = section;
     this.selectedGrandPrix = null;
     this.results = [];
+    this.error = '';
+    this.notice = '';
     this.loadSection();
   }
 
@@ -81,7 +91,10 @@ export class App {
         },
         error: (error: unknown) => this.handleError(error)
       });
-    } else if (this.section === 'riders') {
+      return;
+    }
+
+    if (this.section === 'riders') {
       this.api.getRiders().subscribe({
         next: page => {
           this.riders = page.content;
@@ -89,15 +102,16 @@ export class App {
         },
         error: (error: unknown) => this.handleError(error)
       });
-    } else {
-      this.api.getGrandPrix().subscribe({
-        next: page => {
-          this.grandPrix = page.content;
-          this.loading = false;
-        },
-        error: (error: unknown) => this.handleError(error)
-      });
+      return;
     }
+
+    this.api.getGrandPrix().subscribe({
+      next: page => {
+        this.grandPrix = page.content;
+        this.loading = false;
+      },
+      error: (error: unknown) => this.handleError(error)
+    });
   }
 
   selectGrandPrix(grandPrix: GrandPrix): void {
@@ -111,49 +125,41 @@ export class App {
         this.results = page.content;
         this.loading = false;
       },
-      error: error => this.handleError(error)
+      error: (error: unknown) => this.handleError(error)
     });
   }
 
   downloadPdf(): void {
-    if (!this.selectedGrandPrix) {
+    const grandPrix = this.selectedGrandPrix;
+    if (!grandPrix) {
       return;
     }
 
-    this.api.getResultsPdf(this.selectedGrandPrix.id).subscribe({
+    this.api.getResultsPdf(grandPrix.id).subscribe({
       next: pdf => {
         const url = URL.createObjectURL(pdf);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `grand-prix-${this.selectedGrandPrix!.id}-results.pdf`;
+        link.download = `grand-prix-${grandPrix.id}-results.pdf`;
         link.click();
         URL.revokeObjectURL(url);
       },
-      error: error => this.handleError(error)
+      error: (error: unknown) => this.handleError(error)
     });
   }
 
-  private handleError(error: unknown): void {
-    this.loading = false;
-
-    if (error instanceof HttpErrorResponse) {
-      this.error = error.status === 401
-        ? 'Identifiants invalides. Vérifie ton nom d’utilisateur et ton mot de passe.'
-        : error.status === 403
-          ? 'Accès refusé pour ce compte.'
-          : `Erreur API (${error.status}). Vérifie que le backend fonctionne.`;
+  editTeam(team: Team): void {
+    if (!this.auth.isAdmin) {
       return;
     }
 
-    this.error = 'Une erreur inattendue est survenue.';
-  }
-
-  editTeam(team: Team): void {
     this.editingTeamId = team.id;
     this.teamForm = {
       name: team.name,
       manufacturer: team.manufacturer
     };
+    this.notice = '';
+    this.error = '';
   }
 
   cancelTeamEdit(): void {
@@ -162,29 +168,83 @@ export class App {
   }
 
   saveTeam(): void {
+    if (!this.auth.isAdmin || this.savingTeam) {
+      return;
+    }
+
     this.error = '';
+    this.notice = '';
+    this.savingTeam = true;
 
-    const request = this.editingTeamId === null
-      ? this.api.createTeam(this.teamForm)
-      : this.api.updateTeam(this.editingTeamId, this.teamForm);
+    const request = {
+      name: this.teamForm.name.trim(),
+      manufacturer: this.teamForm.manufacturer.trim()
+    };
 
-    request.subscribe({
-      next: () => {
+    const operation = this.editingTeamId === null
+      ? this.api.createTeam(request)
+      : this.api.updateTeam(this.editingTeamId, request);
+
+    operation.subscribe({
+      next: team => {
+        this.savingTeam = false;
+        this.notice = this.editingTeamId === null
+          ? `Team "${team.name}" created.`
+          : `Team "${team.name}" updated.`;
         this.cancelTeamEdit();
+        this.loadSection();
+      },
+      error: (error: unknown) => {
+        this.savingTeam = false;
+        this.handleError(error);
+      }
+    });
+  }
+
+  deleteTeam(team: Team): void {
+    if (!this.auth.isAdmin) {
+      return;
+    }
+
+    if (!window.confirm(`Delete "${team.name}"? This cannot be undone.`)) {
+      return;
+    }
+
+    this.error = '';
+    this.notice = '';
+
+    this.api.deleteTeam(team.id).subscribe({
+      next: () => {
+        this.notice = `Team "${team.name}" deleted.`;
         this.loadSection();
       },
       error: (error: unknown) => this.handleError(error)
     });
   }
 
-  deleteTeam(team: Team): void {
-    if (!window.confirm(`Delete team "${team.name}"?`)) {
+  private handleError(error: unknown): void {
+    this.loading = false;
+    this.savingTeam = false;
+
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401) {
+        this.error = 'Your session was rejected. Please sign in again.';
+        this.auth.logout();
+      } else if (error.status === 403) {
+        this.error = 'This action is only available to an administrator.';
+      } else if (error.status === 409) {
+        this.error = 'That team name is already in use.';
+      } else if (error.status === 0) {
+        this.error = 'Cannot reach the API. Check that Spring Boot is running.';
+      } else if (error.status === 500) {
+        this.error =
+          'The server could not complete the request. A team with assigned riders cannot be deleted.';
+      } else {
+        this.error = `Request failed (${error.status}). Check the API response for details.`;
+      }
       return;
     }
 
-    this.api.deleteTeam(team.id).subscribe({
-      next: () => this.loadSection(),
-      error: (error: unknown) => this.handleError(error)
-    });
+    this.error = 'An unexpected error occurred.';
   }
 }

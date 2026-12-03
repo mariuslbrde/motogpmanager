@@ -1,22 +1,32 @@
 <header class="topbar">
-  <div>
-    <h1>MotoGP Manager</h1>
-    <p>Season data and race results</p>
-  </div>
+  <a class="brand" href="/" aria-label="MotoGP Manager home">
+    <span class="brand-mark">M</span>
+    <span>MotoGP Manager</span>
+  </a>
 
   @if (auth.isAuthenticated) {
-    <span>{{ username }} — {{ auth.role }}</span>
-    <button class="secondary" type="button" (click)="logout()">Log out</button>
+    <div class="account">
+      <span class="account-name">{{ username }}</span>
+      <span class="role-badge">{{ auth.role }}</span>
+      <button class="button button-quiet" type="button" (click)="logout()">
+        Sign out
+      </button>
+    </div>
   }
 </header>
 
-<main>
+<main class="page">
   @if (!auth.isAuthenticated) {
-    <section class="login card">
-      <h2>Sign in</h2>
-      <p>Use an account already registered in the application.</p>
+    <section class="login-panel">
+      <p class="eyebrow">MOTOGP MANAGER</p>
+      <h1>Sign in</h1>
+      <p class="intro">Use your registered account to view the season data.</p>
 
-      <form (ngSubmit)="login()">
+      @if (error) {
+        <p class="message message-error" role="alert">{{ error }}</p>
+      }
+
+      <form class="login-form" (ngSubmit)="login()">
         <label>
           Username
           <input
@@ -36,50 +46,105 @@
             required>
         </label>
 
-        <button type="submit">Sign in</button>
+        <button class="button button-primary" type="submit">Sign in</button>
       </form>
     </section>
   } @else {
-    <nav class="tabs">
-      <button type="button" (click)="showSection('grandprix')">Grand Prix</button>
-      <button type="button" (click)="showSection('riders')">Riders</button>
-      <button type="button" (click)="showSection('teams')">Teams</button>
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">SEASON 2025</p>
+        <h1>Race data</h1>
+      </div>
+      <p class="page-description">Teams, riders and Grand Prix results</p>
+    </section>
+
+    <nav class="tabs" aria-label="Sections">
+      <button
+        type="button"
+        [class.active]="section === 'grandprix'"
+        (click)="showSection('grandprix')">
+        Grand Prix
+      </button>
+      <button
+        type="button"
+        [class.active]="section === 'riders'"
+        (click)="showSection('riders')">
+        Riders
+      </button>
+      <button
+        type="button"
+        [class.active]="section === 'teams'"
+        (click)="showSection('teams')">
+        Teams
+      </button>
     </nav>
 
     @if (error) {
-      <p class="error" role="alert">{{ error }}</p>
+      <p class="message message-error" role="alert">{{ error }}</p>
+    }
+
+    @if (notice) {
+      <p class="message message-success" role="status">{{ notice }}</p>
     }
 
     @if (loading) {
-      <p class="muted">Loading…</p>
-    }
-
-    @if (auth.isAdmin) {
-      <form class="team-form" (ngSubmit)="saveTeam()">
-        <label>
-          Team name
-          <input name="teamName" [(ngModel)]="teamForm.name" required maxlength="100">
-        </label>
-
-        <label>
-          Manufacturer
-          <input name="manufacturer" [(ngModel)]="teamForm.manufacturer" required maxlength="100">
-        </label>
-
-        <div class="form-actions">
-          <button type="submit">
-            {{ editingTeamId === null ? 'Add team' : 'Save changes' }}
-          </button>
-          @if (editingTeamId !== null) {
-            <button class="secondary" type="button" (click)="cancelTeamEdit()">Cancel</button>
-          }
-        </div>
-      </form>
+      <p class="loading" role="status">Loading…</p>
     }
 
     @if (section === 'teams') {
-      <section class="card">
-        <h2>Teams</h2>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">DIRECTORY</p>
+            <h2>Teams</h2>
+          </div>
+          <span class="count">{{ teams.length }} teams</span>
+        </div>
+
+        @if (auth.isAdmin) {
+          <form class="team-form" (ngSubmit)="saveTeam()">
+            <label>
+              Team name
+              <input
+                name="teamName"
+                [(ngModel)]="teamForm.name"
+                maxlength="100"
+                required>
+            </label>
+
+            <label>
+              Manufacturer
+              <input
+                name="manufacturer"
+                [(ngModel)]="teamForm.manufacturer"
+                maxlength="100"
+                required>
+            </label>
+
+            <div class="form-actions">
+              <button
+                class="button button-primary"
+                type="submit"
+                [disabled]="savingTeam">
+                @if (savingTeam) {
+                  Saving…
+                } @else {
+                  {{ editingTeamId === null ? 'Add team' : 'Save changes' }}
+                }
+              </button>
+
+              @if (editingTeamId !== null) {
+                <button
+                  class="button button-quiet"
+                  type="button"
+                  (click)="cancelTeamEdit()">
+                  Cancel
+                </button>
+              }
+            </div>
+          </form>
+        }
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -87,21 +152,37 @@
               <th>Team</th>
               <th>Manufacturer</th>
               @if (auth.isAdmin) {
-                <th>Actions</th>
+                <th class="actions-heading">Actions</th>
               }
             </tr>
             </thead>
             <tbody>
               @for (team of teams; track team.id) {
                 <tr>
-                  <td>{{ team.name }}</td>
+                  <td class="team-name">{{ team.name }}</td>
                   <td>{{ team.manufacturer }}</td>
                   @if (auth.isAdmin) {
-                    <td class="actions">
-                      <button type="button" (click)="editTeam(team)">Edit</button>
-                      <button class="danger" type="button" (click)="deleteTeam(team)">Delete</button>
+                    <td class="row-actions">
+                      <button
+                        class="button button-small button-quiet"
+                        type="button"
+                        (click)="editTeam(team)">
+                        Edit
+                      </button>
+                      <button
+                        class="button button-small button-danger"
+                        type="button"
+                        (click)="deleteTeam(team)">
+                        Delete
+                      </button>
                     </td>
                   }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="auth.isAdmin ? 3 : 2" class="empty">
+                    No teams found.
+                  </td>
                 </tr>
               }
             </tbody>
@@ -111,20 +192,36 @@
     }
 
     @if (section === 'riders') {
-      <section class="card">
-        <h2>Riders</h2>
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">DIRECTORY</p>
+            <h2>Riders</h2>
+          </div>
+          <span class="count">{{ riders.length }} riders</span>
+        </div>
+
         <div class="table-wrap">
           <table>
             <thead>
-            <tr><th>No.</th><th>Rider</th><th>Nationality</th><th>Team</th></tr>
+            <tr>
+              <th>No.</th>
+              <th>Rider</th>
+              <th>Nationality</th>
+              <th>Team</th>
+            </tr>
             </thead>
             <tbody>
               @for (rider of riders; track rider.id) {
                 <tr>
                   <td>{{ rider.number }}</td>
-                  <td>{{ rider.firstName }} {{ rider.lastName }}</td>
+                  <td class="team-name">{{ rider.firstName }} {{ rider.lastName }}</td>
                   <td>{{ rider.nationality }}</td>
                   <td>{{ rider.team.name }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="empty">No riders found.</td>
                 </tr>
               }
             </tbody>
@@ -134,48 +231,69 @@
     }
 
     @if (section === 'grandprix') {
-      <section class="card">
-        <h2>2025 Grand Prix</h2>
-        <div class="grand-prix-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">CALENDAR</p>
+            <h2>Grand Prix</h2>
+          </div>
+          <span class="count">{{ grandPrix.length }} races</span>
+        </div>
+
+        <div class="race-list">
           @for (gp of grandPrix; track gp.id) {
             <button
-              class="gp-card"
+              class="race-row"
+              [class.selected]="selectedGrandPrix?.id === gp.id"
               type="button"
               (click)="selectGrandPrix(gp)">
-              <strong>{{ gp.name }}</strong>
-              <span>{{ gp.country }} · {{ gp.raceDate }}</span>
-              <span>{{ gp.circuit }}</span>
+              <span class="race-date">{{ gp.raceDate }}</span>
+              <span class="race-info">
+                <strong>{{ gp.name }}</strong>
+                <small>{{ gp.circuit }} · {{ gp.country }}</small>
+              </span>
+              <span class="race-arrow">→</span>
             </button>
+          } @empty {
+            <p class="empty">No Grand Prix found.</p>
           }
         </div>
       </section>
 
       @if (selectedGrandPrix) {
-        <section class="card">
-          <div class="section-heading">
+        <section class="panel results-panel">
+          <div class="panel-heading">
             <div>
-              <h2>{{ selectedGrandPrix.name }} — Podium</h2>
-              <p class="muted">{{ selectedGrandPrix.circuit }}</p>
+              <p class="eyebrow">{{ selectedGrandPrix.raceDate }}</p>
+              <h2>{{ selectedGrandPrix.name }}</h2>
+              <p class="subheading">{{ selectedGrandPrix.circuit }} · {{ selectedGrandPrix.country }}</p>
             </div>
-            <button type="button" (click)="downloadPdf()">Download PDF</button>
+            <button
+              class="button button-quiet"
+              type="button"
+              (click)="downloadPdf()">
+              Download PDF
+            </button>
           </div>
 
-          @if (results.length === 0 && !loading) {
-            <p>No results recorded for this Grand Prix.</p>
+          @if (results.length > 0) {
+            <ol class="results-list">
+              @for (result of results; track result.id) {
+                <li>
+                  <span class="result-position">
+                    {{ result.position.toString().padStart(2, '0') }}
+                  </span>
+                  <span class="result-rider">
+                    <strong>{{ result.rider.firstName }} {{ result.rider.lastName }}</strong>
+                    <small>{{ result.rider.team.name }}</small>
+                  </span>
+                  <span class="result-points">{{ result.points }} pts</span>
+                </li>
+              }
+            </ol>
+          } @else if (!loading) {
+            <p class="empty">No results recorded for this Grand Prix.</p>
           }
-
-          <ol class="podium">
-            @for (result of results; track result.id) {
-              <li>
-                <span class="position">{{ result.position }}</span>
-                <span>
-                  <strong>{{ result.rider.firstName }} {{ result.rider.lastName }}</strong>
-                  <small>{{ result.rider.team.name }}</small>
-                </span>
-                <span>{{ result.points }} pts</span>
-              </li>
-            }
-          </ol>
         </section>
       }
     }
