@@ -7,6 +7,7 @@ import { MotogpApiService } from './core/motogp-api.service';
 import {
   GrandPrix,
   GrandPrixRequest,
+  Page,
   RaceResult,
   Rider,
   RiderRequest,
