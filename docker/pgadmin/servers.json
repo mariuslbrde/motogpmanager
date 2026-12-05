@@ -1,0 +1,1 @@
+{  "Servers": {    "1": {      "Name": "MotoGP Manager",      "Group": "Servers",      "Host": "postgres",      "Port": 5432,      "MaintenanceDB": "motogpmanager",      "Username": "motogp",      "SSLMode": "prefer"    }  }}
